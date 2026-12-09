@@ -116,6 +116,9 @@ FORM_EVENT_LOCKS = tuple(threading.RLock() for _ in range(32))
 FORM_PROGRESS_TTL = 24 * 3600
 AI_CHAT_HISTORY: dict[tuple[str, str, str, str], list[dict]] = {}
 AI_CHAT_LOCK = threading.Lock()
+AI_CHAT_RATE_HISTORY: dict[str, list[float]] = {}
+AI_CHAT_MAX_PER_MINUTE = 5
+AI_CHAT_MAX_PER_DAY = 60
 TELEGRAM_LISTENER: threading.Thread | None = None
 
 
@@ -1276,6 +1279,20 @@ GEMINI_MODELS = (
 )
 
 
+def _sanitize_config_for_client(config: dict) -> dict:
+    """Return a copy of config for UI/API responses without exposing saved plaintext secrets."""
+    sanitized = dict(config)
+    has_bot_token = bool(str(sanitized.get("telegram_bot_token") or "").strip())
+    sanitized["telegram_bot_token"] = ""
+    sanitized["has_telegram_bot_token"] = has_bot_token
+    gemini_cfg = dict(sanitized.get("gemini") or {})
+    has_gemini_key = bool(str(gemini_cfg.get("api_key") or "").strip())
+    gemini_cfg["api_key"] = ""
+    sanitized["gemini"] = gemini_cfg
+    sanitized["has_gemini_api_key"] = has_gemini_key
+    return sanitized
+
+
 def save_config(data: dict) -> dict:
     if not isinstance(data, dict):
         raise ValueError("配置必须是 JSON 对象")
@@ -1285,9 +1302,16 @@ def save_config(data: dict) -> dict:
 
 def _save_config_locked(data: dict, *, persist: bool = True) -> dict:
     config = load_config()
+    existing_bot_token = str(config.get("telegram_bot_token") or "").strip()
+    existing_gemini_key = str((config.get("gemini") or {}).get("api_key") or "").strip()
     for key in config:
         if key not in {"slots", "whatsapp_group_teams", "host"} and key in data:
             config[key] = data[key]
+    if data.get("clear_telegram_bot_token") is True:
+        config["telegram_bot_token"] = ""
+    elif "telegram_bot_token" in data:
+        submitted_bot_token = str(data.get("telegram_bot_token") or "").strip()
+        config["telegram_bot_token"] = submitted_bot_token or existing_bot_token
     if "whatsapp_recipients" in data:
         if not isinstance(data["whatsapp_recipients"], list):
             raise ValueError("统一 WhatsApp 收件人名单格式错误")
@@ -1327,8 +1351,16 @@ def _save_config_locked(data: dict, *, persist: bool = True) -> dict:
         raise ValueError("机器人语言请选择中文或法语")
     if not isinstance(config["automatic_reports_enabled"], bool):
         raise ValueError("自动报告开关必须是布尔值")
-    if "gemini" in data:
-        config["gemini"] = _load_gemini_defaults(data.get("gemini") or {})
+    if "gemini" in data or data.get("clear_gemini_api_key") is True:
+        raw_gemini = data.get("gemini")
+        updated_gemini = _load_gemini_defaults(raw_gemini if isinstance(raw_gemini, dict) else config.get("gemini") or {})
+        if data.get("clear_gemini_api_key") is True or (isinstance(raw_gemini, dict) and raw_gemini.get("clear_api_key") is True):
+            updated_gemini["api_key"] = ""
+        elif not str(updated_gemini.get("api_key") or "").strip():
+            updated_gemini["api_key"] = existing_gemini_key
+        config["gemini"] = updated_gemini
+    for transient_key in ("clear_telegram_bot_token", "clear_gemini_api_key", "has_telegram_bot_token", "has_gemini_api_key"):
+        config.pop(transient_key, None)
     config["days"] = max(1, min(8, int(config["days"] or 8)))
     count = config["call_link_count"]
     if type(count) is not int or count < 1:
@@ -3199,19 +3231,7 @@ def _handle_telegram_update(config: dict, update: dict) -> None:
         or (not callback and pending_name and not source_text.startswith("/"))
     )
     if source_chat_id not in telegram_allowed_chat_ids(config) and not private_profile_setting:
-        # Unconfigured groups may only receive a conversation reply. Never let
-        # this exception fall through to forms, links or spreadsheet access.
-        if callback or str(source_chat.get("type") or "") == "private":
-            return
-        if source_user.get("id") and (robot_is_inaccurate(source_text) or wants_ai_reply(config, source_message, source_text)):
-            user_config = config_for_user(config, source_user)
-            try:
-                if robot_is_inaccurate(source_text):
-                    send_telegram(user_config, robot_accuracy_reply(source_text, user_config), source_chat_id)
-                else:
-                    send_ai_chat_reply(user_config, source_chat_id, source_user, source_text)
-            except Exception as error:
-                log(f"Gemini conversation failed in unconfigured chat={source_chat_id}: {error}")
+        # Reject unconfigured groups and direct messages so external chats cannot invoke Gemini quota.
         return
     config = config_for_user(config, source_user)
     if callback:
@@ -7071,7 +7091,28 @@ def robot_accuracy_reply(text: str, config: dict | None = None) -> str:
     return bot_text(config, "Désolé, je vais m’améliorer, je suis encore en train d’apprendre 😊 Merci pour votre patience !", '抱歉，我会继续改进，我还在学习中 😊 谢谢你的耐心！')
 
 
+def _consume_ai_chat_quota(chat_id: str, now_ts: float | None = None) -> bool:
+    """Enforce per-chat per-minute and daily Gemini call budgets."""
+    current = time.monotonic() if now_ts is None else float(now_ts)
+    day_cutoff = current - 86400.0
+    minute_cutoff = current - 60.0
+    with AI_CHAT_LOCK:
+        stamps = [ts for ts in AI_CHAT_RATE_HISTORY.get(chat_id, []) if ts > day_cutoff]
+        recent_minute = sum(1 for ts in stamps if ts > minute_cutoff)
+        if recent_minute >= AI_CHAT_MAX_PER_MINUTE or len(stamps) >= AI_CHAT_MAX_PER_DAY:
+            AI_CHAT_RATE_HISTORY[chat_id] = stamps
+            return False
+        stamps.append(current)
+        AI_CHAT_RATE_HISTORY[chat_id] = stamps
+        if len(AI_CHAT_RATE_HISTORY) > 500:
+            AI_CHAT_RATE_HISTORY.pop(next(iter(AI_CHAT_RATE_HISTORY)))
+        return True
+
+
 def send_ai_chat_reply(config: dict, chat_id: str, user: dict, text: str) -> None:
+    if not _consume_ai_chat_quota(str(chat_id)):
+        log(f"Gemini chat rate limited chat={chat_id}")
+        return
     config = config_for_user(config, user)
     gemini = config.get("gemini") or {}
     api_key = str(gemini.get("api_key") or "").strip()
@@ -7391,7 +7432,7 @@ class Handler(BaseHTTPRequestHandler):
                     logs = LOG_PATH.read_text(encoding="utf-8", errors="replace").splitlines()[-60:]
                 self._json({
                     "ok": True,
-                    "config": load_config(),
+                    "config": _sanitize_config_for_client(load_config()),
                     "state": state,
                     "google_connected": TOKEN_PATH.exists(),
                     "data_dir": str(DATA_DIR),
@@ -7532,7 +7573,11 @@ class Handler(BaseHTTPRequestHandler):
                 config = save_config(self._read_json())
                 backfill = backfill_missing_equipes(config)
                 sync_scheduler()
-                self._json({"ok": True, "config": config, "equipe_backfill": backfill})
+                self._json({
+                    "ok": True,
+                    "config": _sanitize_config_for_client(config),
+                    "equipe_backfill": backfill,
+                })
             elif path == "/api/terminology":
                 terms = validate_terminology(self._read_json())
                 with CONFIG_LOCK:

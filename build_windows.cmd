@@ -49,7 +49,7 @@ if not exist .build-venv\Scripts\python.exe (
     set "UV_PYTHON_INSTALL_DIR=%~dp0.runtime-tools\python"
     uv python install 3.12
     if errorlevel 1 goto failed
-    uv venv --python 3.12 .build-venv
+    uv venv --seed --python 3.12 .build-venv
     if errorlevel 1 goto failed
   )
 )

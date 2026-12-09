@@ -45,11 +45,10 @@ public partial class SettingsPage : UserControl
         LanguageBox.SelectedValuePath = "Tag";
         LanguageBox.SelectedValue = DesktopAppState.ReadString(cfg, "bot_language", "fr");
 
-        TelegramTokenBox.Password = DesktopAppState.ReadString(cfg, "telegram_bot_token");
         TelegramAlertBox.Text = DesktopAppState.ReadString(cfg, "telegram_alert_chat_id");
-        GeminiKeyBox.Password = DesktopAppState.ReadString(cfg["gemini"], "api_key");
         GeminiModelBox.ItemsSource = DesktopAppState.GeminiSuggestedModels;
         GeminiModelBox.Text = DesktopAppState.ReadString(cfg["gemini"], "model", "gemini-3.5-flash-lite");
+        RefreshSecretIndicators();
 
         DailyReportBox.Text = DesktopAppState.ReadString(cfg, "daily_report_time", "00:00");
         WeeklyReportBox.Text = DesktopAppState.ReadString(cfg, "weekly_report_time", "00:40");
@@ -136,6 +135,25 @@ public partial class SettingsPage : UserControl
         _setStatus(AppTerms.HasCustomTerms ? "自定义词汇表已导入" : "已恢复默认词汇");
     }
 
+    private void RefreshSecretIndicators()
+    {
+        var cfg = _state.Config;
+        var hasTelegramToken = DesktopAppState.ReadBool(cfg, "has_telegram_bot_token", false)
+            || !string.IsNullOrWhiteSpace(DesktopAppState.ReadString(cfg, "telegram_bot_token"));
+        var hasGeminiKey = DesktopAppState.ReadBool(cfg, "has_gemini_api_key", false)
+            || !string.IsNullOrWhiteSpace(DesktopAppState.ReadString(cfg["gemini"], "api_key"));
+
+        TelegramTokenBox.Password = "";
+        ClearTelegramTokenCheckBox.IsChecked = false;
+        ClearTelegramTokenCheckBox.Visibility = hasTelegramToken ? Visibility.Visible : Visibility.Collapsed;
+        TelegramTokenHint.Text = hasTelegramToken ? "已配置（留空保持原值，输入新值可覆盖）" : "未配置";
+
+        GeminiKeyBox.Password = "";
+        ClearGeminiKeyCheckBox.IsChecked = false;
+        ClearGeminiKeyCheckBox.Visibility = hasGeminiKey ? Visibility.Visible : Visibility.Collapsed;
+        GeminiKeyHint.Text = hasGeminiKey ? "已配置（留空保持原值，输入新值可覆盖）" : "未配置";
+    }
+
     private void UpdateTerminologyMode() =>
         TerminologyModeText.Text = AppTerms.HasCustomTerms ? "当前使用自定义词汇" : "当前使用默认词汇";
 
@@ -152,19 +170,27 @@ public partial class SettingsPage : UserControl
                 throw new InvalidOperationException("报告时间请按 HH:MM 格式填写。");
         }
 
+        var geminiPayload = new JsonObject
+        {
+            ["model"] = GeminiModelBox.Text.Trim()
+        };
+        if (ClearGeminiKeyCheckBox.IsChecked == true)
+        {
+            geminiPayload["clear_api_key"] = true;
+        }
+        else if (!string.IsNullOrWhiteSpace(GeminiKeyBox.Password))
+        {
+            geminiPayload["api_key"] = GeminiKeyBox.Password.Trim();
+        }
+
         var payload = new JsonObject
         {
             ["marker"] = MarkerBox.Text.Trim(),
             ["days"] = days,
             ["call_link_count"] = callLinkCount,
             ["bot_language"] = (LanguageBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "fr",
-            ["telegram_bot_token"] = TelegramTokenBox.Password,
             ["telegram_alert_chat_id"] = TelegramAlertBox.Text.Trim(),
-            ["gemini"] = new JsonObject
-            {
-                ["api_key"] = GeminiKeyBox.Password,
-                ["model"] = GeminiModelBox.Text.Trim()
-            },
+            ["gemini"] = geminiPayload,
             ["daily_report_time"] = DailyReportBox.Text.Trim(),
             ["weekly_report_time"] = WeeklyReportBox.Text.Trim(),
             ["session_report_time_13h"] = Session13Box.Text.Trim(),
@@ -173,9 +199,18 @@ public partial class SettingsPage : UserControl
             ["automatic_reports_enabled"] = AutomaticReportsCheckBox.IsChecked == true,
             ["start_with_windows"] = StartupCheckBox.IsChecked == true
         };
+        if (ClearTelegramTokenCheckBox.IsChecked == true)
+        {
+            payload["clear_telegram_bot_token"] = true;
+        }
+        else if (!string.IsNullOrWhiteSpace(TelegramTokenBox.Password))
+        {
+            payload["telegram_bot_token"] = TelegramTokenBox.Password.Trim();
+        }
 
         var response = await _backend.PostJsonAsync("api/config", payload);
         _state.Config = (JsonObject?)response["config"]?.DeepClone() ?? _state.Config;
+        RefreshSecretIndicators();
         var startupError = WindowsStartupService.ApplyStartupSetting(
             DesktopAppState.ReadBool(_state.Config, "start_with_windows", false),
             BackendClient.NativeExecutablePath);

@@ -861,7 +861,9 @@ public partial class SchedulePage : UserControl
         {
             var count = (slotConfig?["telegram_recipients"] as JsonArray)?.Count ?? 0;
             if (count == 0) throw new InvalidOperationException("请填写该时段的 Telegram 收件人 Chat ID。");
-            if (string.IsNullOrWhiteSpace(DesktopAppState.ReadString(_state.Config, "telegram_bot_token")))
+            var hasBotToken = DesktopAppState.ReadBool(_state.Config, "has_telegram_bot_token", false)
+                || !string.IsNullOrWhiteSpace(DesktopAppState.ReadString(_state.Config, "telegram_bot_token"));
+            if (!hasBotToken)
                 throw new InvalidOperationException("请在「设置与备份」填写并保存 Telegram Bot Token。");
             targets.Add($"Telegram {count} 个收件人");
         }

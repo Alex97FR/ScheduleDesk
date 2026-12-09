@@ -1,16 +1,18 @@
 using System.IO;
 using System.Runtime.InteropServices;
-using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Windows;
+using System.Windows.Threading;
+using ScheduleDesk.Desktop.Services;
+#if DEBUG || ENABLE_SMOKE_TEST
+using System.Text.Json.Nodes;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
-using System.Windows.Threading;
 using ScheduleDesk.Desktop.Controls;
 using ScheduleDesk.Desktop.Models;
-using ScheduleDesk.Desktop.Services;
 using ScheduleDesk.Desktop.Views;
+#endif
 
 namespace ScheduleDesk.Desktop;
 
@@ -30,6 +32,7 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
         ThemeManager.Initialize();
 
+#if DEBUG || ENABLE_SMOKE_TEST
         if (e.Args.Contains("--smoke-test", StringComparer.OrdinalIgnoreCase))
         {
             try
@@ -44,10 +47,12 @@ public partial class App : Application
             }
             return;
         }
+#endif
 
         base.OnStartup(e);
     }
 
+#if DEBUG || ENABLE_SMOKE_TEST
     private static void RunSmokeTest()
     {
         var backend = new BackendClient();
@@ -602,6 +607,7 @@ public partial class App : Application
         }
         return null;
     }
+#endif
 
     private static void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {

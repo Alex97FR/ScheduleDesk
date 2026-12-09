@@ -1945,6 +1945,85 @@ class SecurityHardeningTests(unittest.TestCase):
             self.assertFalse(body["ok"])
             self.assertNotIn("secret-xyz", body["error"])
 
+    def test_api_status_and_config_never_expose_plaintext_secrets(self):
+        connection = self._start_api()
+        bot_token = "123456:AAFakeBotTokenForWriteOnlyTest"
+        gemini_key = "AIzaFakeGeminiKeyForWriteOnlyTest"
+
+        connection.request("POST", "/api/config", json.dumps({
+            "telegram_bot_token": bot_token,
+            "gemini": {"api_key": gemini_key, "model": "gemini-2.5-flash"},
+        }), {"Content-Type": "application/json"})
+        post_body = json.loads(connection.getresponse().read())
+        self.assertEqual(post_body["config"]["telegram_bot_token"], "")
+        self.assertEqual(post_body["config"]["gemini"]["api_key"], "")
+        self.assertTrue(post_body["config"]["has_telegram_bot_token"])
+        self.assertTrue(post_body["config"]["has_gemini_api_key"])
+
+        connection.request("GET", "/api/status")
+        status_body = json.loads(connection.getresponse().read())
+        self.assertEqual(status_body["config"]["telegram_bot_token"], "")
+        self.assertEqual(status_body["config"]["gemini"]["api_key"], "")
+        self.assertTrue(status_body["config"]["has_telegram_bot_token"])
+        self.assertTrue(status_body["config"]["has_gemini_api_key"])
+
+        # Saving unrelated settings with empty secret fields preserves stored secrets.
+        connection.request("POST", "/api/config", json.dumps({
+            "marker": "WSP2",
+            "telegram_bot_token": "",
+            "gemini": {"api_key": "", "model": "gemini-2.5-pro"},
+        }), {"Content-Type": "application/json"})
+        preserve_body = json.loads(connection.getresponse().read())
+        self.assertTrue(preserve_body["config"]["has_telegram_bot_token"])
+        self.assertTrue(preserve_body["config"]["has_gemini_api_key"])
+        loaded = app.load_config()
+        self.assertEqual(loaded["telegram_bot_token"], bot_token)
+        self.assertEqual(loaded["gemini"]["api_key"], gemini_key)
+
+        # Explicit clear flags remove the saved secrets.
+        connection.request("POST", "/api/config", json.dumps({
+            "clear_telegram_bot_token": True,
+            "gemini": {"clear_api_key": True, "model": "gemini-2.5-pro"},
+        }), {"Content-Type": "application/json"})
+        cleared_body = json.loads(connection.getresponse().read())
+        self.assertFalse(cleared_body["config"]["has_telegram_bot_token"])
+        self.assertFalse(cleared_body["config"]["has_gemini_api_key"])
+        loaded_after_clear = app.load_config()
+        self.assertEqual(loaded_after_clear["telegram_bot_token"], "")
+        self.assertEqual(loaded_after_clear["gemini"]["api_key"], "")
+
+    def test_unconfigured_group_blocks_ai_and_configured_group_is_rate_limited(self):
+        config = {
+            **app.load_config(),
+            "telegram_bot_token": "42:test",
+            "gemini": {"api_key": "AIzaFakeKeyForRateLimitTest123", "model": "gemini-2.5-flash"},
+            "slots": {
+                **app.load_config()["slots"],
+                "13h": {
+                    **app.load_config()["slots"]["13h"],
+                    "send_channel": "telegram",
+                    "telegram_recipients": ["-100999"],
+                },
+            },
+        }
+        with patch.object(app, "send_ai_chat_reply") as ai_mock:
+            app._handle_telegram_update(config, {
+                "message": {
+                    "chat": {"id": -100777, "type": "supergroup"},
+                    "from": {"id": 555, "first_name": "Guest"},
+                    "text": "@bot bonjour",
+                },
+            })
+            ai_mock.assert_not_called()
+
+        with patch.object(app, "AI_CHAT_RATE_HISTORY", {}), \
+                patch.object(app, "_gemini_chat", return_value="Bonjour!") as gemini_mock, \
+                patch.object(app, "send_telegram") as tg_mock:
+            for idx in range(7):
+                app.send_ai_chat_reply(config, "-100999", {"id": 555, "first_name": "Member"}, f"hi {idx}")
+            self.assertEqual(gemini_mock.call_count, app.AI_CHAT_MAX_PER_MINUTE)
+            self.assertEqual(tg_mock.call_count, app.AI_CHAT_MAX_PER_MINUTE)
+
 
 if __name__ == "__main__":
     unittest.main()

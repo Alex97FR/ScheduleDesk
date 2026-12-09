@@ -4,7 +4,8 @@ import { mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import makeWASocket, { Browsers, DisconnectReason, generateMessageIDV2, jidNormalizedUser, useMultiFileAuthState } from '@whiskeysockets/baileys';
 import pino from 'pino';
-import QRCode from 'qrcode';
+import { generate as generateQr } from 'lean-qr';
+import { toPngBuffer } from 'lean-qr/extras/node_export';
 import { createAvatarStore } from './avatars.mjs';
 import { createContactStore } from './contacts.mjs';
 import { createGroupStore } from './groups.mjs';
@@ -44,6 +45,16 @@ function isAuthorizedRequest(headerValue) {
   const expected = Buffer.from(`Bearer ${secret}`, 'utf8');
   const actual = Buffer.from(headerValue, 'utf8');
   return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
+function encodeQrPngDataUrl(qrText) {
+  const pngBytes = toPngBuffer(generateQr(String(qrText)), {
+    scale: 6,
+    pad: 2,
+    on: [0, 0, 0, 255],
+    off: [255, 255, 255, 255],
+  });
+  return `data:image/png;base64,${pngBytes.toString('base64')}`;
 }
 
 function sendJson(response, code, body) {
@@ -196,7 +207,7 @@ async function openSocket(resetAuth) {
     if (update.qr) {
       versionFailures = 0;
       status.state = 'qr';
-      const qrDataUrl = await QRCode.toDataURL(update.qr, { margin: 1, width: 280 });
+      const qrDataUrl = encodeQrPngDataUrl(update.qr);
       if (socket !== activeSocket || shuttingDown) return;
       if (status.state === 'qr') {
         status.qr_data_url = qrDataUrl;

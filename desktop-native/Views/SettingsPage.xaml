@@ -56,7 +56,13 @@
             </StackPanel>
 
             <TextBlock Text="Telegram Bot Token" Style="{StaticResource FieldLabel}" Margin="0,0,0,5"/>
-            <PasswordBox x:Name="TelegramTokenBox" Margin="0,0,0,12"/>
+            <PasswordBox x:Name="TelegramTokenBox" Margin="0,0,0,4"/>
+            <DockPanel Margin="0,0,0,12">
+              <CheckBox x:Name="ClearTelegramTokenCheckBox" DockPanel.Dock="Right" Content="清除已保存 Token"
+                        Visibility="Collapsed" Margin="10,0,0,0" VerticalAlignment="Center"/>
+              <TextBlock x:Name="TelegramTokenHint" Text="未配置" Style="{StaticResource MutedHint}"
+                         VerticalAlignment="Center" TextWrapping="Wrap"/>
+            </DockPanel>
 
             <TextBlock Text="Telegram 异常通知群组 ID（可选）" Style="{StaticResource FieldLabel}" Margin="0,0,0,5"/>
             <TextBox x:Name="TelegramAlertBox" Margin="0,0,0,12"/>
@@ -69,7 +75,13 @@
               </Grid.ColumnDefinitions>
               <StackPanel Grid.Column="0">
                 <TextBlock Text="Gemini API Key（可选）" Style="{StaticResource FieldLabel}" Margin="0,0,0,5"/>
-                <PasswordBox x:Name="GeminiKeyBox"/>
+                <PasswordBox x:Name="GeminiKeyBox" Margin="0,0,0,4"/>
+                <DockPanel>
+                  <CheckBox x:Name="ClearGeminiKeyCheckBox" DockPanel.Dock="Right" Content="清除已保存 Key"
+                            Visibility="Collapsed" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                  <TextBlock x:Name="GeminiKeyHint" Text="未配置" Style="{StaticResource MutedHint}"
+                             VerticalAlignment="Center" TextWrapping="Wrap"/>
+                </DockPanel>
               </StackPanel>
               <StackPanel Grid.Column="2">
                 <TextBlock Text="Gemini 模型" Style="{StaticResource FieldLabel}" Margin="0,0,0,5"/>

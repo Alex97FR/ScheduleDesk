@@ -137,3 +137,17 @@ test('avatar store rejects oversized chunked responses without Content-Length', 
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test('lean-qr encodes a valid PNG data URL without qrcode/yargs dependencies', async () => {
+  const { generate } = await import('./whatsapp-bridge/node_modules/lean-qr/index.mjs');
+  const { toPngBuffer } = await import('./whatsapp-bridge/node_modules/lean-qr/extras/node_export.mjs');
+  const pngBytes = toPngBuffer(generate('scheduledesk-qr-payload'), {
+    scale: 6,
+    pad: 2,
+    on: [0, 0, 0, 255],
+    off: [255, 255, 255, 255],
+  });
+  const dataUrl = `data:image/png;base64,${pngBytes.toString('base64')}`;
+  assert.ok(dataUrl.startsWith('data:image/png;base64,'));
+  assert.deepEqual([...pngBytes.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+});
