@@ -31,6 +31,7 @@ public partial class MainWindow : Window
     private bool _closing;
     private bool _backendStopped;
     private bool _googleConnected;
+    private bool _googleHasCredentials;
     private bool _whatsappConnected;
     private bool _whatsappHasQr;
 
@@ -264,6 +265,7 @@ public partial class MainWindow : Window
             {
                 var google = await _backend.GetJsonAsync("api/google/status");
                 _googleConnected = DesktopAppState.ReadBool(google, "google_connected", false);
+                _googleHasCredentials = DesktopAppState.ReadBool(google, "has_credentials", false);
                 GoogleStatus.Text = _googleConnected ? "Google 已连接" : "Google 未连接";
                 GoogleDot.SetResourceReference(Shape.FillProperty, _googleConnected ? "Success" : "TextDim");
                 GoogleDisconnectButton.Visibility = _googleConnected ? Visibility.Visible : Visibility.Collapsed;
@@ -372,10 +374,24 @@ public partial class MainWindow : Window
         ToastBanner.Show(text, kind);
     }
 
-    private void GoogleConnect_Click(object sender, RoutedEventArgs e)
+    private async void GoogleConnect_Click(object sender, RoutedEventArgs e)
     {
         try
         {
+            if (!_googleHasCredentials)
+            {
+                var status = await _backend.GetJsonAsync("api/google/status");
+                _googleHasCredentials = DesktopAppState.ReadBool(status, "has_credentials", false);
+            }
+
+            if (!_googleHasCredentials)
+            {
+                var imported = await GoogleCredentialImporter.PromptAndImportAsync(this, _backend);
+                if (!imported) return;
+                _googleHasCredentials = true;
+                SetFooterStatus("Google 凭据已导入，正在打开浏览器授权…");
+            }
+
             Process.Start(new ProcessStartInfo(_backend.ApiRoot + "oauth/login") { UseShellExecute = true });
             SetFooterStatus("已在系统浏览器打开 Google 授权");
         }

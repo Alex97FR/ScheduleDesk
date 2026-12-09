@@ -51,6 +51,7 @@ CONFIG_PATH = DATA_DIR / "config.json"
 TERMINOLOGY_PATH = DATA_DIR / "terminology.json"
 TERMINOLOGY_DEFAULTS = json.loads((ROOT / "terminology.example.json").read_text(encoding="utf-8"))
 CREDENTIALS_PATH = DATA_DIR / "credentials.json"
+BUNDLED_CREDENTIALS_PATH = ROOT / "bundled_google_oauth.json"
 TOKEN_PATH = DATA_DIR / "token.json"
 WHATSAPP_AUTH_DIR = DATA_DIR / "whatsapp-auth"
 WHATSAPP_BRIDGE_PORT = 3900
@@ -4159,14 +4160,57 @@ def _validated_google_oauth_uri(value: object, default_uri: str, allowed_hosts: 
     return uri
 
 
+def _parse_google_oauth_client(raw_payload: object) -> dict:
+    """Validate a Google OAuth desktop/web client JSON payload and its endpoints."""
+    if not isinstance(raw_payload, dict):
+        raise ValueError("credentials.json 不是有效的 Google OAuth 客户端文件")
+    installed_block = raw_payload.get("installed")
+    web_block = raw_payload.get("web")
+    client_block = installed_block if isinstance(installed_block, dict) else (web_block if isinstance(web_block, dict) else None)
+    if not isinstance(client_block, dict):
+        raise ValueError("credentials.json 不是有效的 Google OAuth 客户端文件")
+    client_id = str(client_block.get("client_id") or "").strip()
+    client_secret = str(client_block.get("client_secret") or "").strip()
+    if not client_id or not client_secret:
+        raise ValueError("credentials.json 不是有效的 Google OAuth 客户端文件")
+    validated_auth_uri = _validated_google_oauth_uri(
+        client_block.get("auth_uri"), "https://accounts.google.com/o/oauth2/auth", _GOOGLE_AUTH_HOSTS
+    )
+    validated_token_uri = _validated_google_oauth_uri(
+        client_block.get("token_uri"), "https://oauth2.googleapis.com/token", _GOOGLE_TOKEN_HOSTS
+    )
+    normalized_client = dict(client_block)
+    normalized_client["client_id"] = client_id
+    normalized_client["client_secret"] = client_secret
+    normalized_client["auth_uri"] = validated_auth_uri
+    normalized_client["token_uri"] = validated_token_uri
+    return normalized_client
+
+
+def _google_credentials_source() -> str:
+    """Return 'user', 'bundled', or 'none' indicating which Google OAuth client source is active."""
+    if CREDENTIALS_PATH.exists():
+        return "user"
+    if BUNDLED_CREDENTIALS_PATH.exists():
+        return "bundled"
+    return "none"
+
+
 def _credentials() -> dict:
-    if not CREDENTIALS_PATH.exists():
-        raise RuntimeError(f"请把 Google 桌面 OAuth 文件 credentials.json 放到此目录：{DATA_DIR}")
-    raw = json.loads(CREDENTIALS_PATH.read_text(encoding="utf-8"))
-    data = raw.get("installed") or raw.get("web") or {}
-    if not data.get("client_id") or not data.get("client_secret"):
-        raise RuntimeError("credentials.json 不是有效的 Google OAuth 客户端文件")
-    return data
+    for candidate_path in (CREDENTIALS_PATH, BUNDLED_CREDENTIALS_PATH):
+        if not candidate_path.exists():
+            continue
+        raw_text = candidate_path.read_text(encoding="utf-8")
+        return _parse_google_oauth_client(json.loads(raw_text))
+    raise RuntimeError(f"尚未配置 Google 登录凭据，请点击「连接 Google」导入 credentials.json（或放到：{DATA_DIR}）")
+
+
+def _save_google_credentials(raw_payload: object) -> dict:
+    """Validate and atomically store a user-imported Google OAuth JSON client."""
+    normalized_client = _parse_google_oauth_client(raw_payload)
+    wrapper_key = "web" if isinstance(raw_payload, dict) and isinstance(raw_payload.get("web"), dict) and not isinstance(raw_payload.get("installed"), dict) else "installed"
+    atomic_write_json(CREDENTIALS_PATH, {wrapper_key: normalized_client})
+    return normalized_client
 
 
 def _post_form(url: str, fields: dict) -> dict:
@@ -7324,7 +7368,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def _read_json(self) -> dict:
+    def _read_json(self, max_bytes: int = MAX_REQUEST_BODY_BYTES) -> dict:
         transfer_encoding = (self.headers.get("Transfer-Encoding") or "").lower()
         if "chunked" in transfer_encoding:
             chunks = []
@@ -7334,7 +7378,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not size_line:
                     break
                 chunk_size = int(size_line, 16)
-                if chunk_size < 0 or total_bytes + chunk_size > MAX_REQUEST_BODY_BYTES:
+                if chunk_size < 0 or total_bytes + chunk_size > max_bytes:
                     raise ValueError("请求体过大或格式无效")
                 if chunk_size == 0:
                     while True:
@@ -7348,7 +7392,7 @@ class Handler(BaseHTTPRequestHandler):
             raw = b"".join(chunks)
             return json.loads(raw) if raw else {}
         length = int(self.headers.get("Content-Length") or 0)
-        if length < 0 or length > MAX_REQUEST_BODY_BYTES:
+        if length < 0 or length > max_bytes:
             self.close_connection = True
             raise ValueError("请求体过大或格式无效")
         return json.loads(self.rfile.read(length)) if length else {}
@@ -7425,7 +7469,13 @@ class Handler(BaseHTTPRequestHandler):
                 ]
                 self._json({"ok": True, "history": visible_history})
             elif path == "/api/google/status":
-                self._json({"ok": True, "google_connected": TOKEN_PATH.exists()})
+                cred_source = _google_credentials_source()
+                self._json({
+                    "ok": True,
+                    "google_connected": TOKEN_PATH.exists(),
+                    "has_credentials": cred_source != "none",
+                    "credentials_source": cred_source,
+                })
             elif path == "/api/status":
                 with STATE_LOCK:
                     state = dict(STATE)
@@ -7571,6 +7621,9 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/shutdown":
                 self._json({"ok": True})
                 threading.Timer(0.2, self.server.shutdown).start()
+            elif path == "/api/google/credentials":
+                _save_google_credentials(self._read_json(max_bytes=65536))
+                self._json({"ok": True, "has_credentials": True, "credentials_source": "user"})
             elif path == "/api/config":
                 config = save_config(self._read_json())
                 backfill = backfill_missing_equipes(config)

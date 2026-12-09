@@ -146,6 +146,17 @@
         </DockPanel>
       </Border>
 
+      <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+        <DockPanel>
+          <Button x:Name="ImportGoogleCredentialsButton" DockPanel.Dock="Right" Content="导入 credentials.json"
+                  Style="{StaticResource SecondaryButton}" Margin="0" VerticalAlignment="Center"/>
+          <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+            <TextBlock Text="Google 授权凭据" Style="{StaticResource SectionTitle}"/>
+            <TextBlock x:Name="GoogleCredentialsStatusText" Text="正在检查本机凭据…" Style="{StaticResource MutedHint}" Margin="0,3,0,0"/>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
       <Border Style="{StaticResource CardBorder}">
         <StackPanel>
           <DockPanel Margin="0,0,0,12">

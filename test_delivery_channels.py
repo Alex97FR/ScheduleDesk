@@ -2025,6 +2025,59 @@ class SecurityHardeningTests(unittest.TestCase):
             self.assertEqual(gemini_mock.call_count, app.AI_CHAT_MAX_PER_MINUTE)
             self.assertEqual(tg_mock.call_count, app.AI_CHAT_MAX_PER_MINUTE)
 
+    def test_google_credentials_priority_and_import_api(self):
+        bundled_payload = {
+            "installed": {
+                "client_id": "bundled-client-id.apps.googleusercontent.com",
+                "client_secret": "bundled-secret",
+                "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+                "token_uri": "https://oauth2.googleapis.com/token",
+            }
+        }
+        user_payload = {
+            "installed": {
+                "client_id": "user-client-id.apps.googleusercontent.com",
+                "client_secret": "user-secret",
+                "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+                "token_uri": "https://oauth2.googleapis.com/token",
+            }
+        }
+
+        with tempfile.TemporaryDirectory() as sandbox_dir:
+            sandbox_path = Path(sandbox_dir)
+            user_creds_file = sandbox_path / "credentials.json"
+            bundled_creds_file = sandbox_path / "bundled_google_oauth.json"
+            with patch.object(app, "CREDENTIALS_PATH", user_creds_file), \
+                    patch.object(app, "BUNDLED_CREDENTIALS_PATH", bundled_creds_file):
+                with self.assertRaises(RuntimeError):
+                    app._credentials()
+                self.assertEqual(app._google_credentials_source(), "none")
+
+                bundled_creds_file.write_text(json.dumps(bundled_payload), encoding="utf-8")
+                self.assertEqual(app._google_credentials_source(), "bundled")
+                self.assertEqual(app._credentials()["client_id"], "bundled-client-id.apps.googleusercontent.com")
+
+                connection = self._start_api()
+                connection.request("GET", "/api/google/status")
+                status_before = json.loads(connection.getresponse().read())
+                self.assertTrue(status_before["has_credentials"])
+                self.assertEqual(status_before["credentials_source"], "bundled")
+
+                bad_payload = {"installed": {"client_id": "x", "client_secret": "y", "token_uri": "https://evil.example/token"}}
+                connection.request("POST", "/api/google/credentials", json.dumps(bad_payload), {"Content-Type": "application/json"})
+                bad_resp = connection.getresponse()
+                bad_resp.read()
+                self.assertEqual(bad_resp.status, 400)
+
+                connection.request("POST", "/api/google/credentials", json.dumps(user_payload), {"Content-Type": "application/json"})
+                ok_resp = connection.getresponse()
+                ok_body = json.loads(ok_resp.read())
+                self.assertEqual(ok_resp.status, 200)
+                self.assertEqual(ok_body.get("credentials_source"), "user")
+
+                self.assertEqual(app._google_credentials_source(), "user")
+                self.assertEqual(app._credentials()["client_id"], "user-client-id.apps.googleusercontent.com")
+
 
 if __name__ == "__main__":
     unittest.main()

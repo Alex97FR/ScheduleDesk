@@ -46,21 +46,17 @@ Windows 原生桌面日程调度与多渠道跟进工具：采用 **WPF（.NET 8
 
 ### Google OAuth 配置
 
-1. 在 Google Cloud Console 创建 **桌面应用（Desktop app）** OAuth 2.0 客户端凭据（需要 Google Sheets API 权限）。
-2. 将下载的凭据重命名为 `credentials.json`，放置于本机数据目录（**切勿提交到仓库**）：
-
-```text
-%LOCALAPPDATA%\ScheduleDesk\credentials.json
-```
+- **首次点击「连接 Google」直接导入**：未检测到凭据时，程序会弹出文件选择框，选中从 Google Cloud Console 下载的 **桌面应用（Desktop app）** `credentials.json` 即可自动保存并打开授权页（也可在「设置与备份 → Google 授权凭据」导入，切勿提交到仓库）。
+- **团队内部分发免配置打包**：管理员可在本地运行 `build_team_windows.cmd` 将本机 `credentials.json` 私密打入 `dist-team\` 私有安装包（该目录已被 `.gitignore` 严格隔离，不会上传到公开仓库），成员安装后直接点击「连接 Google」登录各自账号即可。
 
 ### 从源码构建与运行
 
 ```cmd
-:: 1. 一键构建标准安装版 ScheduleDesk-Setup-vX.Y.Z.exe、单文件版与目录版
+:: 1. 打包公开干净版（dist-native\ScheduleDesk-Setup-v1.0.4.exe 与 ScheduleDesk.exe）
 build_windows.cmd
 
-:: 2. 运行桌面程序（或运行 dist-native\ScheduleDesk.exe / run.cmd）
-dist-native\ScheduleDesk-Setup-v1.0.3.exe
+:: 2. 打包团队私有免配置版（仅本地输出至 dist-team\，切勿公开上传）
+build_team_windows.cmd
 ```
 
 首次启动后，可在窗口右上角点击「连接 Google」完成浏览器 OAuth 授权，并在「WhatsApp」与「设置与备份」页面完成账号扫码或 Telegram Bot 配置。

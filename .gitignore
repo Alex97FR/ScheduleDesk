@@ -8,10 +8,13 @@ build-native/
 build-native-sync/
 dist/
 dist-native/
+dist-team/
+build-team/
 .nuget-user/
 *.spec
 *.zip
 ScheduleDesk*.exe
+bundled_google_oauth.json
 whatsapp-bridge/node_modules/
 credentials.json
 token.json

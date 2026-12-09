@@ -30,6 +30,7 @@ public partial class SettingsPage : UserControl
 
         PopulateFields();
         BuildActionGroups();
+        _ = RefreshGoogleCredentialStatusAsync();
         _ = LoadBackupsAsync();
     }
 
@@ -85,6 +86,36 @@ public partial class SettingsPage : UserControl
         var resetBtn = UiFactory.CreateActionButton("恢复默认词汇", ResetTerminologyAsync, _setStatus, "DangerButton");
         resetBtn.Margin = new Thickness(0);
         TerminologyActions.Children.Add(resetBtn);
+
+        ImportGoogleCredentialsButton.Click += async (_, _) =>
+        {
+            ImportGoogleCredentialsButton.IsEnabled = false;
+            try { await ImportGoogleCredentialsAsync(); }
+            catch (Exception error) { _setStatus("导入凭据失败：" + error.Message); }
+            finally { ImportGoogleCredentialsButton.IsEnabled = true; }
+        };
+    }
+
+    private async Task RefreshGoogleCredentialStatusAsync()
+    {
+        try
+        {
+            var googleStatus = await _backend.GetJsonAsync("api/google/status", TimeSpan.FromSeconds(3));
+            var source = DesktopAppState.ReadString(googleStatus, "credentials_source", "none");
+            GoogleCredentialsStatusText.Text = GoogleCredentialImporter.FormatSourceStatus(source);
+        }
+        catch
+        {
+            GoogleCredentialsStatusText.Text = GoogleCredentialImporter.FormatSourceStatus("none");
+        }
+    }
+
+    private async Task ImportGoogleCredentialsAsync()
+    {
+        if (!await GoogleCredentialImporter.PromptAndImportAsync(Window.GetWindow(this), _backend))
+            return;
+        await RefreshGoogleCredentialStatusAsync();
+        _setStatus("Google 授权凭据已导入");
     }
 
     private void BuildReportActions()
