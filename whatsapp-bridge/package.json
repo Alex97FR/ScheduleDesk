@@ -1,0 +1,11 @@
+{
+  "name": "scheduledesk-whatsapp-bridge",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@whiskeysockets/baileys": "npm:baileys@7.1.0",
+    "pino": "^9.6.0",
+    "qrcode": "^1.5.4"
+  }
+}

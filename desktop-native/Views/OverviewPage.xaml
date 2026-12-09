@@ -1,0 +1,70 @@
+<UserControl x:Class="ScheduleDesk.Desktop.Views.OverviewPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="{DynamicResource TextMain}">
+  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <StackPanel>
+      <UniformGrid Columns="4" Margin="0,0,0,16">
+        <Border Style="{StaticResource CardBorder}" Margin="0,0,12,0">
+          <StackPanel>
+            <TextBlock Text="Google 表格" Style="{StaticResource FieldLabel}"/>
+            <TextBlock x:Name="GoogleValueText" Text="未连接" FontSize="20" FontWeight="Bold" Margin="0,6,0,4"/>
+            <TextBlock x:Name="GoogleSubText" Text="右上角完成授权后可读取与回填" Style="{StaticResource MutedHint}"/>
+          </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource CardBorder}" Margin="0,0,12,0">
+          <StackPanel>
+            <TextBlock Text="WhatsApp 连接" Style="{StaticResource FieldLabel}"/>
+            <TextBlock x:Name="WaValueText" Text="未连接" FontSize="20" FontWeight="Bold" Margin="0,6,0,4"/>
+            <TextBlock x:Name="WaSubText" Text="群组 0 个 · 个人 0 位" Style="{StaticResource MutedHint}"/>
+          </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource CardBorder}" Margin="0,0,12,0">
+          <StackPanel>
+            <TextBlock Text="定时发送时段" Style="{StaticResource FieldLabel}"/>
+            <TextBlock x:Name="SlotsValueText" Text="0 / 3" FontSize="20" FontWeight="Bold" Margin="0,6,0,4"/>
+            <TextBlock x:Name="SlotsSubText" Text="已开启每日自动定时任务" Style="{StaticResource MutedHint}"/>
+          </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource CardBorder}" Margin="0">
+          <StackPanel>
+            <TextBlock Text="提交与回填" Style="{StaticResource FieldLabel}"/>
+            <TextBlock x:Name="SubmissionsValueText" Text="—" FontSize="20" FontWeight="Bold" Margin="0,6,0,4"/>
+            <TextBlock x:Name="SubmissionsSubText" Text="正在读取待处理与异常计数…" Style="{StaticResource MutedHint}"/>
+          </StackPanel>
+        </Border>
+      </UniformGrid>
+
+      <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+        <StackPanel>
+          <DockPanel Margin="0,0,0,12">
+            <Button DockPanel.Dock="Right" Content="打开统一收件人" Style="{StaticResource CompactButton}"
+                    Click="OpenSchedule_Click" Margin="0"/>
+            <StackPanel>
+              <TextBlock Text="每日发送排期" Style="{StaticResource SectionTitle}"/>
+              <TextBlock Text="快速检查各时段的触发时间、渠道与开启状态" Style="{StaticResource MutedHint}" Margin="0,2,0,0"/>
+            </StackPanel>
+          </DockPanel>
+          <UniformGrid x:Name="SlotCardsGrid" Columns="3"/>
+        </StackPanel>
+      </Border>
+
+      <Border Style="{StaticResource CardBorder}">
+        <StackPanel>
+          <DockPanel Margin="0,0,0,10">
+            <Button DockPanel.Dock="Right" Content="查看全部记录" Style="{StaticResource CompactButton}"
+                    Click="OpenHistory_Click" Margin="0"/>
+            <StackPanel>
+              <TextBlock Text="最近发送动态" Style="{StaticResource SectionTitle}"/>
+              <TextBlock Text="展示最新 6 条 WhatsApp 与 Telegram 投递记录" Style="{StaticResource MutedHint}" Margin="0,2,0,0"/>
+            </StackPanel>
+          </DockPanel>
+          <StackPanel x:Name="RecentHistoryPanel"/>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

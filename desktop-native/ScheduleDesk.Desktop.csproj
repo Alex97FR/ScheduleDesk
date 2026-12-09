@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>ScheduleDesk.App</AssemblyName>
+    <RootNamespace>ScheduleDesk.Desktop</RootNamespace>
+    <AssemblyTitle>日程台</AssemblyTitle>
+    <Product>日程台</Product>
+    <ApplicationIcon>Assets\ScheduleDesk.ico</ApplicationIcon>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Launcher.cs" />
+    <Resource Include="Assets\ScheduleDesk.ico" />
+    <Content Include="..\terminology.example.json" Link="terminology.example.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

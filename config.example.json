@@ -1,0 +1,19 @@
+{
+  "slots": {
+    "13h": {"urls": [], "recipients": [], "send_time": "09:00", "enabled": false},
+    "18h": {"urls": [], "recipients": [], "send_time": "14:00", "enabled": false},
+    "21h30": {"urls": [], "recipients": [], "equipes": {}, "send_time": "18:00", "enabled": false}
+  },
+  "marker": "WSP1",
+  "days": 8,
+  "call_link_count": 3,
+  "automatic_reports_enabled": false,
+  "daily_report_time": "00:00",
+  "weekly_report_time": "00:40",
+  "bot_language": "fr",
+  "telegram_bot_token": "",
+  "telegram_chat_id": "",
+  "start_with_windows": false,
+  "host": "127.0.0.1",
+  "port": 3898
+}

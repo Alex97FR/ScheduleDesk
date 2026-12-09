@@ -1,0 +1,196 @@
+<UserControl x:Class="ScheduleDesk.Desktop.Views.SchedulePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="{DynamicResource TextMain}">
+  <UserControl.Resources>
+    <DataTemplate x:Key="ScheduleGroupName">
+      <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}"
+                 TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+    </DataTemplate>
+    <Style x:Key="TeamSheetInput" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+      <Setter Property="AcceptsReturn" Value="True"/>
+      <Setter Property="MaxLines" Value="4"/>
+      <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+      <Style.Triggers>
+        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+          <Setter Property="MinLines" Value="2"/>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+  </UserControl.Resources>
+
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+    </Grid.RowDefinitions>
+
+    <Border Grid.Row="0" Style="{StaticResource ToolbarCard}" Margin="0,0,0,12">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+          <Border Style="{StaticResource SegmentedBar}" Margin="0,0,10,0">
+            <StackPanel x:Name="SlotTabsPanel" Orientation="Horizontal"/>
+          </Border>
+          <Button x:Name="SharedRecipientsButton" Content="统一收件人" Style="{StaticResource SecondaryButton}" Margin="0"/>
+        </StackPanel>
+        <StackPanel x:Name="ActionBarPanel" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+      </DockPanel>
+    </Border>
+
+    <Grid x:Name="ScheduleWorkspace" Grid.Row="1">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="1.45*" MinWidth="460"/>
+        <ColumnDefinition Width="14"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+
+      <ScrollViewer x:Name="ConfigurationScroll" Grid.Column="0" VerticalScrollBarVisibility="Auto"
+                    HorizontalScrollBarVisibility="Disabled">
+        <StackPanel>
+          <Border x:Name="ScheduleControls" Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+            <StackPanel>
+              <TextBlock Text="发送规则" Style="{StaticResource SectionTitle}" Margin="0,0,0,10"/>
+              <WrapPanel VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Margin="0,0,18,4">
+                  <TextBlock Text="发送时间" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                  <TextBox x:Name="SendTimeBox" Width="76" AutomationProperties.Name="发送时间（24 小时制）"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,18,4">
+                  <TextBlock Text="发送渠道" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                  <ComboBox x:Name="SendChannelBox" SelectedValuePath="Tag" Width="184" AutomationProperties.Name="发送渠道">
+                    <ComboBoxItem Content="仅 WhatsApp" Tag="whatsapp"/>
+                    <ComboBoxItem Content="仅 Telegram" Tag="telegram"/>
+                    <ComboBoxItem Content="WhatsApp + Telegram" Tag="both"/>
+                  </ComboBox>
+                </StackPanel>
+                <CheckBox x:Name="EnabledCheckBox" Style="{StaticResource ToggleSwitch}" Content="每日定时发送"
+                          VerticalAlignment="Center" Margin="0,0,0,4"/>
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+
+          <Border x:Name="SharedSheetPanel" Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+            <StackPanel>
+              <TextBlock x:Name="SharedSheetTitle" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
+              <TextBlock Text="每行一个 Google 表格链接。跨月时可同时填写两个月的表。"
+                         Style="{StaticResource MutedHint}" Margin="0,0,0,8"/>
+              <TextBox x:Name="SheetUrlsBox" AcceptsReturn="True" TextWrapping="Wrap"
+                       MinLines="2" MaxLines="5" VerticalScrollBarVisibility="Auto"
+                       AutomationProperties.Name="场次表格链接，每行一个"/>
+            </StackPanel>
+          </Border>
+
+          <Border x:Name="TelegramRecipientsCard" Style="{StaticResource CardBorder}" Margin="0,0,0,12" Visibility="Collapsed">
+            <StackPanel>
+              <TextBlock Text="Telegram 收件人" Style="{StaticResource SectionTitle}"/>
+              <TextBlock Text="在设置与备份填写 Bot Token。在目标群组或私聊发送 /chatid，复制 Bot 返回的数字 ID。"
+                         Style="{StaticResource MutedHint}" Margin="0,4,0,8"/>
+              <TextBlock Text="Chat ID（每行一个，群组保留负号）" Style="{StaticResource FieldLabel}" Margin="0,0,0,4"/>
+              <TextBox x:Name="TelegramChatIdsBox" AcceptsReturn="True" TextWrapping="Wrap"
+                       MinHeight="54" MaxHeight="116" VerticalScrollBarVisibility="Auto"
+                       AutomationProperties.Name="Telegram 收件人 Chat ID"/>
+            </StackPanel>
+          </Border>
+
+          <Border x:Name="GroupSheetsSection" Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+            <StackPanel>
+              <DockPanel Margin="0,0,0,8">
+                <Button x:Name="ShowAvailableTeamsButton" DockPanel.Dock="Right" Content="添加分组"
+                        Style="{StaticResource CompactButton}" Margin="0" Visibility="Collapsed"/>
+                <TextBlock x:Name="GroupSheetsTitle" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
+              </DockPanel>
+              <StackPanel x:Name="TeamMappingCard" Visibility="Collapsed">
+                <TextBlock Text="每行一个链接，按回车或点「＋ 下一行」可继续添加。"
+                           Style="{StaticResource MutedHint}" Margin="0,0,0,10"/>
+                <StackPanel x:Name="TeamGrid"/>
+                <TextBlock x:Name="NoTeamsText" Text="请选择要添加的分组。" Style="{StaticResource MutedHint}" Margin="0,6"/>
+              </StackPanel>
+              <StackPanel x:Name="GroupSheetsPanel"/>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+
+      <Border Grid.Column="2" Style="{StaticResource CardBorder}" Padding="14">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+          </Grid.RowDefinitions>
+          <DockPanel Grid.Row="0" Margin="0,0,0,10">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+              <Border Style="{StaticResource SegmentedBar}" Margin="0,0,8,0">
+                <StackPanel Orientation="Horizontal">
+                  <Button x:Name="PreviewBubbleTab" Content="气泡" Style="{StaticResource CompactButton}"
+                          BorderThickness="0" MinHeight="26" Padding="9,2" Margin="0,0,2,0"/>
+                  <Button x:Name="PreviewRawTab" Content="原文" Style="{StaticResource CompactButton}"
+                          BorderThickness="0" MinHeight="26" Padding="9,2" Margin="0"/>
+                </StackPanel>
+              </Border>
+              <Border Background="{DynamicResource PanelAlt}" BorderBrush="{DynamicResource LineSoft}"
+                      BorderThickness="1" CornerRadius="10" Padding="8,3" Margin="0,0,6,0" VerticalAlignment="Center">
+                <TextBlock x:Name="PreviewCountText" Text="未读取" FontSize="11.5" Foreground="{DynamicResource TextSoft}"/>
+              </Border>
+              <ComboBox x:Name="TeamPreviewPicker" DisplayMemberPath="Name" SelectedValuePath="Id" Width="116"
+                        Visibility="Collapsed" AutomationProperties.Name="按分组查看预览"/>
+            </StackPanel>
+            <TextBlock Text="发送预览" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
+          </DockPanel>
+
+          <Border x:Name="PreviewBubbleHost" Grid.Row="1" Background="{DynamicResource ChatCanvasBg}"
+                  BorderBrush="{DynamicResource LineSoft}" BorderThickness="1" CornerRadius="8" Padding="10">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel x:Name="PreviewBubbleStack"/>
+            </ScrollViewer>
+          </Border>
+
+          <TextBox x:Name="PreviewBox" Grid.Row="1" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                   VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"
+                   FontSize="13" Visibility="Collapsed"
+                   Text="点击「读取并预览」查看将要发送的消息。"/>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <ScrollViewer x:Name="SharedRecipientsScroll" Grid.Row="1" Visibility="Collapsed"
+                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <Border Style="{StaticResource CardBorder}">
+        <StackPanel>
+          <DockPanel Margin="0,0,0,12">
+            <StackPanel x:Name="SharedRecipientActions" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+              <Border Background="{DynamicResource AccentSoft}" CornerRadius="10" Padding="10,4"
+                      VerticalAlignment="Center" Margin="0,0,10,0">
+                <TextBlock x:Name="SelectedCountBadge" Text="已选 0 个" FontSize="12" FontWeight="SemiBold"
+                           Foreground="{DynamicResource AccentText}"/>
+              </Border>
+            </StackPanel>
+            <StackPanel>
+              <TextBlock Text="WhatsApp 统一收件人" Style="{StaticResource SectionTitle}"/>
+              <TextBlock x:Name="RecipientSubtitleText" Text="保存后，13h、18h 和 21h30 都使用这份名单。"
+                         Style="{StaticResource MutedHint}" Margin="0,3,0,0"/>
+            </StackPanel>
+          </DockPanel>
+
+          <DockPanel Margin="0,0,0,12">
+            <Button x:Name="SyncDirectoryButton" DockPanel.Dock="Left" Content="同步通讯录"
+                    Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"/>
+            <Border DockPanel.Dock="Right" Style="{StaticResource SegmentedBar}" Margin="8,0,0,0">
+              <StackPanel Orientation="Horizontal">
+                <Button x:Name="RecipientGroupTab" Content="群组 (0)" Style="{StaticResource CompactButton}"
+                        Margin="0,0,3,0" BorderThickness="0"/>
+                <Button x:Name="RecipientContactTab" Content="个人 (0)" Style="{StaticResource CompactButton}"
+                        Margin="0" BorderThickness="0"/>
+              </StackPanel>
+            </Border>
+            <Grid>
+              <TextBox x:Name="RecipientSearchBox"/>
+              <TextBlock x:Name="SearchPlaceholder" Text="搜索名称或号码…" Foreground="{DynamicResource TextDim}"
+                         Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+            </Grid>
+          </DockPanel>
+          <StackPanel x:Name="RecipientListPanel"/>
+        </StackPanel>
+      </Border>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

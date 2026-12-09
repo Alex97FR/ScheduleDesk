@@ -1,0 +1,63 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Neutral charcoal dark theme palette -->
+  <SolidColorBrush x:Key="PageBg" Color="#111318"/>
+  <SolidColorBrush x:Key="SidebarBg" Color="#161920"/>
+  <SolidColorBrush x:Key="CardBg" Color="#1C2029"/>
+  <SolidColorBrush x:Key="PanelBg" Color="#1C2029"/>
+  <SolidColorBrush x:Key="PanelAlt" Color="#171A22"/>
+  <SolidColorBrush x:Key="PanelHover" Color="#242936"/>
+  <SolidColorBrush x:Key="InputBg" Color="#14171F"/>
+  <SolidColorBrush x:Key="InputReadOnlyBg" Color="#13161D"/>
+  <SolidColorBrush x:Key="Line" Color="#2D3342"/>
+  <SolidColorBrush x:Key="LineSoft" Color="#232836"/>
+
+  <SolidColorBrush x:Key="TextMain" Color="#F3F5F8"/>
+  <SolidColorBrush x:Key="TextSoft" Color="#B4BDCE"/>
+  <SolidColorBrush x:Key="TextDim" Color="#7D879B"/>
+
+  <SolidColorBrush x:Key="Accent" Color="#3B82F6"/>
+  <SolidColorBrush x:Key="AccentHover" Color="#60A5FA"/>
+  <SolidColorBrush x:Key="AccentPressed" Color="#2563EB"/>
+  <SolidColorBrush x:Key="AccentSoft" Color="#1E2C47"/>
+  <SolidColorBrush x:Key="AccentText" Color="#93C5FD"/>
+  <SolidColorBrush x:Key="OnAccent" Color="#FFFFFF"/>
+
+  <SolidColorBrush x:Key="Success" Color="#34D399"/>
+  <SolidColorBrush x:Key="SuccessBg" Color="#122D25"/>
+  <SolidColorBrush x:Key="Warning" Color="#FBBF24"/>
+  <SolidColorBrush x:Key="WarningBg" Color="#332712"/>
+  <SolidColorBrush x:Key="Danger" Color="#F87171"/>
+  <SolidColorBrush x:Key="DangerBg" Color="#36191E"/>
+  <SolidColorBrush x:Key="DangerBorder" Color="#632830"/>
+  <SolidColorBrush x:Key="DangerText" Color="#FCA5A5"/>
+
+  <SolidColorBrush x:Key="ButtonBg" Color="#232835"/>
+  <SolidColorBrush x:Key="ButtonHoverBg" Color="#2C3344"/>
+  <SolidColorBrush x:Key="ButtonPressedBg" Color="#1B202B"/>
+
+  <SolidColorBrush x:Key="GridHeaderBg" Color="#191D26"/>
+  <SolidColorBrush x:Key="GridRowBg" Color="#1C2029"/>
+  <SolidColorBrush x:Key="GridRowAltBg" Color="#181C24"/>
+  <SolidColorBrush x:Key="GridRowHoverBg" Color="#232936"/>
+  <SolidColorBrush x:Key="GridRowSelectedBg" Color="#22314F"/>
+  <SolidColorBrush x:Key="GridRowSelectedFg" Color="#FFFFFF"/>
+
+  <SolidColorBrush x:Key="ChatCanvasBg" Color="#0F131A"/>
+  <SolidColorBrush x:Key="ChatBubbleBg" Color="#1E2430"/>
+  <SolidColorBrush x:Key="ChatBubbleBorder" Color="#2D3545"/>
+  <SolidColorBrush x:Key="ChatPollBg" Color="#161B25"/>
+
+  <SolidColorBrush x:Key="NavActiveBg" Color="#1F2A3E"/>
+  <SolidColorBrush x:Key="NavActiveIndicator" Color="#3B82F6"/>
+  <SolidColorBrush x:Key="ScrollThumbBg" Color="#384152"/>
+  <SolidColorBrush x:Key="ScrollThumbHoverBg" Color="#525E75"/>
+  <SolidColorBrush x:Key="ToggleOffTrack" Color="#3A4152"/>
+  <SolidColorBrush x:Key="ToggleKnobBg" Color="#FFFFFF"/>
+  <SolidColorBrush x:Key="ToastBg" Color="#262C3A"/>
+  <SolidColorBrush x:Key="ToastFg" Color="#F8FAFC"/>
+  <SolidColorBrush x:Key="PopupBg" Color="#1C2029"/>
+
+  <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#22314F"/>
+  <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#FFFFFF"/>
+</ResourceDictionary>

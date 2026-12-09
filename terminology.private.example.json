@@ -1,0 +1,13 @@
+{
+  "zh": {
+    "app_name": "活动管理",
+    "participant": "报名者"
+  },
+  "fr": {
+    "activity": "Atelier",
+    "participant": "candidate"
+  },
+  "group_aliases": {
+    "1": "Nord"
+  }
+}

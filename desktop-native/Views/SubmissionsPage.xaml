@@ -1,0 +1,219 @@
+<UserControl x:Class="ScheduleDesk.Desktop.Views.SubmissionsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:services="clr-namespace:ScheduleDesk.Desktop.Services"
+             Foreground="{DynamicResource TextMain}">
+  <UserControl.Resources>
+    <Style x:Key="SubmissionCellText" TargetType="TextBlock">
+      <Setter Property="Margin" Value="0"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+      <Setter Property="TextWrapping" Value="NoWrap"/>
+    </Style>
+  </UserControl.Resources>
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+
+    <Border Grid.Row="0" Style="{StaticResource ToolbarCard}" Margin="0,0,0,10">
+      <DockPanel>
+        <StackPanel x:Name="StatsRow" Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+          <ComboBox x:Name="StateFilterBox" Width="118" Margin="0,0,8,0"/>
+          <Grid Width="236">
+            <TextBox x:Name="SearchBox"/>
+            <TextBlock x:Name="SearchHint" Text="搜索姓名、电话、填写人或分组代号…" Foreground="{DynamicResource TextDim}"
+                       Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+          </Grid>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <Border Grid.Row="1" Style="{StaticResource ToolbarCard}" Margin="0,0,0,10">
+      <DockPanel>
+        <Border DockPanel.Dock="Right" Background="{DynamicResource PanelAlt}" BorderBrush="{DynamicResource LineSoft}"
+                BorderThickness="1" CornerRadius="10" Padding="10,4" VerticalAlignment="Center">
+          <TextBlock x:Name="SelectedBadgeText" Text="已选 0 条" FontSize="12" Foreground="{DynamicResource TextSoft}"/>
+        </Border>
+        <StackPanel x:Name="SubmissionActions" Orientation="Horizontal" VerticalAlignment="Center"/>
+      </DockPanel>
+    </Border>
+
+    <Border Grid.Row="2" Style="{StaticResource CardBorder}" Padding="6,6" Margin="0,0,0,10">
+      <DataGrid x:Name="SubmissionsGrid" SelectionMode="Extended" SelectionUnit="FullRow"
+                BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+        <DataGrid.Columns>
+          <DataGridTextColumn Header="提交时间" Binding="{Binding SubmittedAt}" Width="1.15*" MinWidth="146"
+                              ElementStyle="{StaticResource SubmissionCellText}"/>
+          <DataGridTextColumn Header="{x:Static services:AppTerms.Group}" Binding="{Binding GroupCode}" Width="74" ElementStyle="{StaticResource SubmissionCellText}"/>
+          <DataGridTextColumn Header="时段" Binding="{Binding Slot}" Width="66" ElementStyle="{StaticResource SubmissionCellText}"/>
+          <DataGridTextColumn Header="{x:Static services:AppTerms.Session}" Binding="{Binding Seance}" Width="64" ElementStyle="{StaticResource SubmissionCellText}"/>
+          <DataGridTextColumn Header="{x:Static services:AppTerms.NameLabel}" Binding="{Binding ParticipantName}" Width="1.25*" MinWidth="100"
+                              ElementStyle="{StaticResource SubmissionCellText}"/>
+          <DataGridTextColumn Header="电话" Binding="{Binding Phone}" Width="1.0*" MinWidth="108"
+                              ElementStyle="{StaticResource SubmissionCellText}"/>
+          <DataGridTextColumn Header="填写人" Binding="{Binding FillerName}" Width="1.0*" MinWidth="80"
+                              ElementStyle="{StaticResource SubmissionCellText}"/>
+          <DataGridTemplateColumn Header="{x:Static services:AppTerms.Attendance}" SortMemberPath="Attendance" Width="1.95*" MinWidth="160">
+            <DataGridTemplateColumn.CellTemplate>
+              <DataTemplate>
+                <Grid ToolTip="{Binding AttendanceToolTip}" VerticalAlignment="Center">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <Border Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="10">
+                    <Border.Style>
+                      <Style TargetType="Border">
+                        <Setter Property="Background" Value="{DynamicResource PanelAlt}"/>
+                        <Setter Property="Padding" Value="8,2.5"/>
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding AttendanceTone}" Value="success">
+                            <Setter Property="Background" Value="{DynamicResource SuccessBg}"/>
+                          </DataTrigger>
+                          <DataTrigger Binding="{Binding AttendanceTone}" Value="warning">
+                            <Setter Property="Background" Value="{DynamicResource WarningBg}"/>
+                          </DataTrigger>
+                          <DataTrigger Binding="{Binding AttendanceTone}" Value="danger">
+                            <Setter Property="Background" Value="{DynamicResource DangerBg}"/>
+                          </DataTrigger>
+                          <DataTrigger Binding="{Binding AttendanceTone}" Value="neutral">
+                            <Setter Property="Background" Value="{DynamicResource PanelAlt}"/>
+                          </DataTrigger>
+                          <DataTrigger Binding="{Binding AttendanceTone}" Value="empty">
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Setter Property="Padding" Value="0"/>
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Border.Style>
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                      </Grid.ColumnDefinitions>
+                      <Ellipse Grid.Column="0" Width="6" Height="6" Margin="0,0,6,0" VerticalAlignment="Center">
+                        <Ellipse.Style>
+                          <Style TargetType="Ellipse">
+                            <Setter Property="Fill" Value="{DynamicResource TextDim}"/>
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding AttendanceTone}" Value="success">
+                                <Setter Property="Fill" Value="{DynamicResource Success}"/>
+                              </DataTrigger>
+                              <DataTrigger Binding="{Binding AttendanceTone}" Value="warning">
+                                <Setter Property="Fill" Value="{DynamicResource Warning}"/>
+                              </DataTrigger>
+                              <DataTrigger Binding="{Binding AttendanceTone}" Value="danger">
+                                <Setter Property="Fill" Value="{DynamicResource Danger}"/>
+                              </DataTrigger>
+                              <DataTrigger Binding="{Binding AttendanceTone}" Value="empty">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </Ellipse.Style>
+                      </Ellipse>
+                      <TextBlock Grid.Column="1" Margin="0" Text="{Binding AttendanceDisplayText}" FontSize="12"
+                                 VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap">
+                        <TextBlock.Style>
+                          <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{DynamicResource TextSoft}"/>
+                            <Setter Property="FontWeight" Value="Normal"/>
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding AttendanceTone}" Value="success">
+                                <Setter Property="Foreground" Value="{DynamicResource Success}"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                              </DataTrigger>
+                              <DataTrigger Binding="{Binding AttendanceTone}" Value="warning">
+                                <Setter Property="Foreground" Value="{DynamicResource Warning}"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                              </DataTrigger>
+                              <DataTrigger Binding="{Binding AttendanceTone}" Value="danger">
+                                <Setter Property="Foreground" Value="{DynamicResource Danger}"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                              </DataTrigger>
+                              <DataTrigger Binding="{Binding AttendanceTone}" Value="empty">
+                                <Setter Property="Foreground" Value="{DynamicResource TextDim}"/>
+                                <Setter Property="FontWeight" Value="Normal"/>
+                              </DataTrigger>
+                              <DataTrigger Binding="{Binding AttendanceTone}" Value="neutral">
+                                <Setter Property="Foreground" Value="{DynamicResource TextSoft}"/>
+                                <Setter Property="FontWeight" Value="Normal"/>
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </TextBlock.Style>
+                      </TextBlock>
+                    </Grid>
+                  </Border>
+                  <Border Grid.Column="1" Margin="6,0,0,0" CornerRadius="9" Padding="6,2"
+                          Background="{DynamicResource AccentSoft}" VerticalAlignment="Center">
+                    <Border.Style>
+                      <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding AttendanceTransferred}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Border.Style>
+                    <TextBlock Margin="0" Text="✓ 已转" FontSize="11" FontWeight="SemiBold"
+                               Foreground="{DynamicResource AccentText}" VerticalAlignment="Center"/>
+                  </Border>
+                </Grid>
+              </DataTemplate>
+            </DataGridTemplateColumn.CellTemplate>
+          </DataGridTemplateColumn>
+          <DataGridTextColumn Header="来源" Binding="{Binding Channel}" Width="82" ElementStyle="{StaticResource SubmissionCellText}"/>
+          <DataGridTemplateColumn Header="表格回填" Width="106">
+            <DataGridTemplateColumn.CellTemplate>
+              <DataTemplate>
+                <Border>
+                  <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource DataGridStatusBadge}">
+                      <Setter Property="Background" Value="{DynamicResource WarningBg}"/>
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding BackfillState}" Value="done">
+                          <Setter Property="Background" Value="{DynamicResource SuccessBg}"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding BackfillState}" Value="error">
+                          <Setter Property="Background" Value="{DynamicResource DangerBg}"/>
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </Border.Style>
+                  <TextBlock Text="{Binding BackfillText}" FontSize="11.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis">
+                    <TextBlock.Style>
+                      <Style TargetType="TextBlock">
+                        <Setter Property="Foreground" Value="{DynamicResource Warning}"/>
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding BackfillState}" Value="done">
+                            <Setter Property="Foreground" Value="{DynamicResource Success}"/>
+                          </DataTrigger>
+                          <DataTrigger Binding="{Binding BackfillState}" Value="error">
+                            <Setter Property="Foreground" Value="{DynamicResource Danger}"/>
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </TextBlock.Style>
+                  </TextBlock>
+                </Border>
+              </DataTemplate>
+            </DataGridTemplateColumn.CellTemplate>
+          </DataGridTemplateColumn>
+        </DataGrid.Columns>
+      </DataGrid>
+    </Border>
+
+    <Border Grid.Row="3" Style="{StaticResource SubCardBorder}" Padding="12,8">
+      <TextBlock x:Name="SelectionDetailText" Text="选中任意提交记录，可在此查看完整回填状态或错误信息。"
+                 Foreground="{DynamicResource TextSoft}" FontSize="12"/>
+    </Border>
+  </Grid>
+</UserControl>
