@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>日程台 (ScheduleDesk) — Windows 原生桌面日程调度工具</title>
+  <link rel="icon" href="favicon.ico">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a class="brand" href="./">
+        <img src="favicon.ico" alt="日程台图标">
+        <span>日程台 (ScheduleDesk)</span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a class="active" href="./">首页</a>
+        <a href="privacy.html">隐私权政策</a>
+        <a href="terms.html">服务条款</a>
+        <a href="https://github.com/Alex97FR/ScheduleDesk">GitHub 仓库</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      <section class="hero">
+        <h1>日程台 (ScheduleDesk)</h1>
+        <p>
+          开源的 Windows 原生桌面日程调度与多渠道跟进工具。采用 WPF（.NET 8）桌面界面搭配本机服务，帮助用户读取已授权的 Google Sheets 排期表、定时发送群组提醒，并将群内互动登记自动写回表格。
+        </p>
+        <div class="actions">
+          <a class="btn btn-primary" href="https://github.com/Alex97FR/ScheduleDesk/releases">下载 Windows 安装包</a>
+          <a class="btn btn-secondary" href="privacy.html">查看隐私权政策</a>
+        </div>
+      </section>
+
+      <section class="grid" aria-label="核心特性">
+        <article class="card">
+          <h2>Google Sheets 授权读取与回填</h2>
+          <p>通过标准 Google OAuth 2.0（PKCE S256）在用户本机浏览器完成授权，仅访问您明确配置链接的电子表格。</p>
+        </article>
+        <article class="card">
+          <h2>多渠道定时发送与登记</h2>
+          <p>支持按 13h / 18h / 21h30 时段预览并投递排期消息，支持 WhatsApp 投票与 Telegram 按钮登记并自动同步回表。</p>
+        </article>
+        <article class="card">
+          <h2>纯本机存储与加密保护</h2>
+          <p>软件无任何自建云端服务器或遥测上报，所有配置、授权令牌与发送日志仅保存在您个人电脑的本机目录中，并在 Windows 上通过 DPAPI 加密保护。</p>
+        </article>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <span>ScheduleDesk · 开源桌面应用</span>
+      <div class="footer-links">
+        <a href="privacy.html">隐私权政策 (Privacy Policy)</a>
+        <a href="terms.html">服务条款 (Terms of Service)</a>
+        <a href="https://github.com/Alex97FR/ScheduleDesk/issues">反馈与联系</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
