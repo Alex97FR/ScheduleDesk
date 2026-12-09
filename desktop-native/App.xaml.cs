@@ -64,6 +64,10 @@ public partial class App : Application
         shellWindow.Arrange(new Rect(shellSize));
         shellWindow.UpdateLayout();
         ((ToastHost)shellWindow.FindName("ToastBanner")).Show("测试提示", ToastKind.Success);
+        var sidebarVersion = ((TextBlock)shellWindow.FindName("SidebarVersionText")).Text;
+        if (string.IsNullOrWhiteSpace(sidebarVersion) || !sidebarVersion.StartsWith("v", StringComparison.Ordinal)
+            || sidebarVersion != AppVersion.Display)
+            throw new InvalidOperationException("Main window sidebar must display the unified application version.");
         CheckScheduleView(backend, noop);
         CheckRecipientScroll(backend, noop);
         CheckGroupSheetBinding(backend, noop);
@@ -72,6 +76,9 @@ public partial class App : Application
         CheckStatusBadge((DataGrid)history.FindName("HistoryGrid"), new { StatusText = "已发送", IsSent = true });
         CheckSubmissionsLayout(backend, noop);
         var settings = new SettingsPage(backend, state, noop);
+        var settingsVersion = ((TextBlock)settings.FindName("SettingsVersionBadge")).Text;
+        if (settingsVersion != AppVersion.FullLabel)
+            throw new InvalidOperationException("Settings toolbar must display the unified application version badge.");
         if (((TextBox)settings.FindName("CallLinkCountBox")).Text != "3")
             throw new InvalidOperationException("The default WhatsApp call link limit must be three.");
         state.Config["call_link_count"] = 5;

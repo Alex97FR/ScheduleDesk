@@ -1,6 +1,7 @@
 <UserControl x:Class="ScheduleDesk.Desktop.Views.SettingsPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:services="clr-namespace:ScheduleDesk.Desktop.Services"
              Foreground="{DynamicResource TextMain}">
   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <StackPanel>
@@ -8,6 +9,13 @@
         <DockPanel>
           <Button x:Name="SaveSettingsButton" DockPanel.Dock="Right" Content="保存设置"
                   Style="{StaticResource PrimaryButton}" Margin="0"/>
+          <Border DockPanel.Dock="Right" Background="{DynamicResource PanelAlt}"
+                  BorderBrush="{DynamicResource LineSoft}" BorderThickness="1"
+                  CornerRadius="12" Padding="10,4" Margin="0,0,10,0" VerticalAlignment="Center">
+            <TextBlock x:Name="SettingsVersionBadge"
+                       Text="{x:Static services:AppVersion.FullLabel}"
+                       Foreground="{DynamicResource TextSoft}" FontSize="12" VerticalAlignment="Center"/>
+          </Border>
           <StackPanel VerticalAlignment="Center">
             <TextBlock Text="登记与发送" Style="{StaticResource SectionTitle}"/>
             <TextBlock Text="配置机器人规则、自动报告时间、词汇表与本机快照" Style="{StaticResource MutedHint}" Margin="0,2,0,0"/>

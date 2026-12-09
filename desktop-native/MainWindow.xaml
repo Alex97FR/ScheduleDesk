@@ -56,7 +56,14 @@
         <StackPanel Grid.Row="2" Margin="0,10,0,0">
           <Button x:Name="ThemeToggleButton" Style="{StaticResource SecondaryButton}"
                   HorizontalContentAlignment="Left" Margin="0,0,0,10" Click="ThemeToggle_Click"/>
-          <TextBlock Text="数据保存在本机" Foreground="{DynamicResource TextDim}" FontSize="11" Margin="4,0"/>
+          <DockPanel Margin="4,0">
+            <TextBlock x:Name="SidebarVersionText" DockPanel.Dock="Right"
+                       Text="{x:Static services:AppVersion.Display}"
+                       Foreground="{DynamicResource TextDim}" FontSize="11"
+                       VerticalAlignment="Center"/>
+            <TextBlock Text="数据保存在本机" Foreground="{DynamicResource TextDim}" FontSize="11"
+                       VerticalAlignment="Center"/>
+          </DockPanel>
         </StackPanel>
       </Grid>
     </Border>

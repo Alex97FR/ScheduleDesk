@@ -1908,6 +1908,7 @@ class SecurityHardeningTests(unittest.TestCase):
             health_resp = connection.getresponse()
             health_body = json.loads(health_resp.read())
             self.assertEqual(health_resp.status, 200)
+            self.assertEqual(health_body.get("app_version"), app.APP_VERSION)
             self.assertTrue(health_body.get("auth_required"))
 
             for method, endpoint in (("GET", "/api/status"), ("POST", "/api/config")):

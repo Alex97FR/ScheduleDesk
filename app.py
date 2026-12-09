@@ -29,6 +29,7 @@ from pathlib import Path
 import security_vault
 
 ROOT = Path(__file__).resolve().parent
+APP_VERSION = ((ROOT / "VERSION").read_text(encoding="utf-8").strip() if (ROOT / "VERSION").exists() else "1.0.3") or "1.0.3"
 
 class _SingleInstanceHTTPServer(ThreadingHTTPServer):
     """Windows allows two sockets to bind the same port when SO_REUSEADDR is set,
@@ -7399,6 +7400,7 @@ class Handler(BaseHTTPRequestHandler):
                     "ok": True,
                     "service": "schedule-desk",
                     "api_version": 25,
+                    "app_version": APP_VERSION,
                     "auth_required": bool(API_AUTH_SECRET),
                 })
             elif path == "/api/whatsapp/status":

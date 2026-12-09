@@ -34,15 +34,15 @@ Windows 原生桌面日程调度与多渠道跟进工具：采用 **WPF（.NET 8
 
 ### 直接使用（推荐）
 
-前往 [GitHub Releases](https://github.com/Alex97FR/ScheduleDesk/releases) 下载单文件可执行程序 **`ScheduleDesk.exe`**，双击即可运行（无需提前安装 Python、Node.js 或 .NET）：
+前往 [GitHub Releases](https://github.com/Alex97FR/ScheduleDesk/releases) 选择以下任一方式运行（均已内置全部依赖，无需提前安装 Python、Node.js 或 .NET）：
 
-- 首次启动会自动完成完整性校验并在 `%LOCALAPPDATA%\ScheduleDesk\bundle\` 准备运行环境，之后再次打开即可秒开。
-- 如需手动运行，亦可下载或构建目录版 `dist-native\release-scheduledesk\ScheduleDesk.exe`。
+- **标准安装版（推荐）**：下载 **`ScheduleDesk-Setup-vX.Y.Z.exe`**，按向导免管理员权限安装到当前用户目录，自动创建桌面/开始菜单快捷方式并支持控制面板标准卸载；覆盖安装即可升级并保留本机数据。
+- **绿色免安装单文件版**：下载 **`ScheduleDesk.exe`**，双击即可运行（首次运行自动校验并在 `%LOCALAPPDATA%\ScheduleDesk\bundle\` 准备环境，后续秒开）。
 
 ### 环境要求（从源码构建）
 
 - **操作系统**：Windows 10 / 11
-- **构建依赖**：Node.js 20+、Python 3.10+、.NET 8 SDK 与 .NET 8 Desktop Runtime
+- **构建依赖**：Node.js 20+、Python 3.10+、.NET 8 SDK、.NET 8 Desktop Runtime 与 Inno Setup 6
 
 ### Google OAuth 配置
 
@@ -56,11 +56,11 @@ Windows 原生桌面日程调度与多渠道跟进工具：采用 **WPF（.NET 8
 ### 从源码构建与运行
 
 ```cmd
-:: 1. 打包单文件 ScheduleDesk.exe 及目录版发布包
+:: 1. 一键构建标准安装版 ScheduleDesk-Setup-vX.Y.Z.exe、单文件版与目录版
 build_windows.cmd
 
-:: 2. 直接运行单文件版（或运行 dist-native\release-scheduledesk\ScheduleDesk.exe / run.cmd）
-dist-native\ScheduleDesk.exe
+:: 2. 运行桌面程序（或运行 dist-native\ScheduleDesk.exe / run.cmd）
+dist-native\ScheduleDesk-Setup-v1.0.3.exe
 ```
 
 首次启动后，可在窗口右上角点击「连接 Google」完成浏览器 OAuth 授权，并在「WhatsApp」与「设置与备份」页面完成账号扫码或 Telegram Bot 配置。

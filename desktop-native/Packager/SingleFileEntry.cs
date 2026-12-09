@@ -8,8 +8,6 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("日程台")]
 [assembly: AssemblyProduct("日程台")]
-[assembly: AssemblyVersion("1.0.2.0")]
-[assembly: AssemblyFileVersion("1.0.2.0")]
 
 namespace ScheduleDesk.Packager
 {
