@@ -17,6 +17,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="Launcher.cs" />
+    <Compile Remove="Packager\**\*.cs" />
     <Resource Include="Assets\ScheduleDesk.ico" />
     <Content Include="..\terminology.example.json" Link="terminology.example.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

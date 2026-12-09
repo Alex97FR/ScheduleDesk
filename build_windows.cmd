@@ -1,6 +1,8 @@
 @echo off
 setlocal
 cd /d "%~dp0"
+set "NO_PAUSE="
+if /I "%~1"=="--no-pause" set "NO_PAUSE=1"
 
 if exist "dist-native\release-scheduledesk\ScheduleDesk.App.dll" (
   powershell -NoProfile -Command "try { $s=[System.IO.File]::Open('dist-native\release-scheduledesk\ScheduleDesk.App.dll','Open','ReadWrite','None'); $s.Close() } catch { exit 1 }"
@@ -28,10 +30,10 @@ if errorlevel 1 (
 )
 
 if not exist whatsapp-bridge\package-lock.json (
-  npm install --package-lock-only --omit=dev --prefix whatsapp-bridge
+  call npm install --package-lock-only --omit=dev --prefix whatsapp-bridge
   if errorlevel 1 goto failed
 )
-npm ci --omit=dev --prefix whatsapp-bridge
+call npm ci --omit=dev --prefix whatsapp-bridge
 if errorlevel 1 goto failed
 
 if not exist .build-venv\Scripts\python.exe (
@@ -79,8 +81,13 @@ if errorlevel 1 goto failed
 if errorlevel 1 goto failed
 copy /y README.md dist-native\release-scheduledesk\README.md >nul
 if errorlevel 1 goto failed
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $files = 'ScheduleDesk.exe', 'ScheduleDesk-Backend.exe', 'ScheduleDesk.App.dll', 'ScheduleDesk.App.deps.json', 'ScheduleDesk.App.runtimeconfig.json', 'README.md', 'terminology.example.json', 'runtime'; $paths = $files | ForEach-Object { Join-Path 'dist-native\release-scheduledesk' $_ }; Compress-Archive -LiteralPath $paths -DestinationPath 'ScheduleDesk-Windows.zip' -Force"
+
+set "FW_BIN=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319"
+"%FW_BIN%\csc.exe" /nologo /codepage:65001 /platform:x64 /target:winexe /reference:"%FW_BIN%\System.Windows.Forms.dll" /reference:"%FW_BIN%\System.Drawing.dll" /reference:"%FW_BIN%\System.IO.Compression.dll" /reference:"%FW_BIN%\System.IO.Compression.FileSystem.dll" /win32icon:desktop-native\Assets\ScheduleDesk.ico /out:dist-native\SingleFileStub.exe desktop-native\Packager\BundleHeader.cs desktop-native\Packager\BundleExtractor.cs desktop-native\Packager\BundleMaintenance.cs desktop-native\Packager\SingleFileEntry.cs
 if errorlevel 1 goto failed
+powershell -NoProfile -ExecutionPolicy Bypass -File desktop-native\Packager\build-single-exe.ps1 -ReleaseDir dist-native\release-scheduledesk -StubExePath dist-native\SingleFileStub.exe -StagingZipPath dist-native\ScheduleDesk-Windows.zip -OutputExePath dist-native\ScheduleDesk.exe
+if errorlevel 1 goto failed
+if exist "dist-native\SingleFileStub.exe" del /f /q "dist-native\SingleFileStub.exe" >nul 2>nul
 
 if exist "dist-native\release-updated" rmdir /s /q "dist-native\release-updated" >nul 2>nul
 if exist "dist-native\release-v3" rmdir /s /q "dist-native\release-v3" >nul 2>nul
@@ -92,13 +99,13 @@ if exist "dist-native\release-v8" rmdir /s /q "dist-native\release-v8" >nul 2>nu
 if exist "dist-native\release-v9" rmdir /s /q "dist-native\release-v9" >nul 2>nul
 if exist "dist-native\release-v10" rmdir /s /q "dist-native\release-v10" >nul 2>nul
 echo.
-echo Native Windows app: dist-native\release-scheduledesk\ScheduleDesk.exe
-echo Shareable package: ScheduleDesk-Windows.zip
-pause
+echo Single-file Windows exe: dist-native\ScheduleDesk.exe
+echo Directory release app: dist-native\release-scheduledesk\ScheduleDesk.exe
+if not defined NO_PAUSE pause
 exit /b 0
 
 :failed
 echo.
 echo Build failed. Review the error above.
-pause
+if not defined NO_PAUSE pause
 exit /b 1

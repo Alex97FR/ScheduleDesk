@@ -11,6 +11,7 @@ dist-native/
 .nuget-user/
 *.spec
 *.zip
+ScheduleDesk*.exe
 whatsapp-bridge/node_modules/
 credentials.json
 token.json
